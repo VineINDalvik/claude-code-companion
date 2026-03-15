@@ -35,28 +35,140 @@ const TOOL_COLORS: Record<string, string> = {
 // 设置面板组件
 function SettingsDropdown({ onClose }: { onClose: () => void }) {
   const [settings, setSettings] = useState({
-    serverUrl: 'localhost:3100',
+    model: 'claude-sonnet-4-20250514',
+    permissionMode: 'accept-all',
+    cwd: '/Users/vinexio',
+    anthropicApiKey: '',
+    baseUrl: '',
     autoScroll: true,
     notifications: true
   });
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  // 加载设置
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const hostname = window.location.hostname;
+        const res = await fetch(`http://${hostname}:3100/api/settings`);
+        const data = await res.json();
+        setSettings(prev => ({
+          ...prev,
+          model: data.model || prev.model,
+          permissionMode: data.permissionMode || prev.permissionMode,
+          cwd: data.cwd || prev.cwd
+        }));
+      } catch (err) {
+        console.error('Failed to load settings:', err);
+      }
+    };
+    loadSettings();
+  }, []);
+
+  const saveSettings = async () => {
+    setSaving(true);
+    try {
+      const hostname = window.location.hostname;
+      const res = await fetch(`http://${hostname}:3100/api/settings`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings)
+      });
+      const data = await res.json();
+      if (data.success) {
+        setMessage('已保存');
+        setTimeout(() => setMessage(null), 2000);
+      }
+    } catch (err) {
+      setMessage('保存失败');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
-    <div className="absolute top-12 right-2 w-64 bg-gray-800 rounded-lg shadow-xl border border-gray-600 z-50">
-      <div className="p-3 border-b border-gray-700">
-        <h3 className="text-white font-medium">设置</h3>
+    <div className="absolute top-12 right-2 w-80 max-h-[80vh] overflow-auto bg-gray-800 rounded-lg shadow-xl border border-gray-600 z-50">
+      <div className="p-3 border-b border-gray-700 flex items-center justify-between sticky top-0 bg-gray-800">
+        <h3 className="text-white font-medium">⚙️ 设置</h3>
+        <button onClick={onClose} className="text-gray-400 hover:text-white text-sm">✕</button>
       </div>
-      <div className="p-3 space-y-3">
+
+      {message && (
+        <div className="mx-3 mt-2 p-2 bg-green-600/30 text-green-400 rounded text-xs text-center">
+          {message}
+        </div>
+      )}
+
+      <div className="p-3 space-y-4">
+        {/* 模型选择 */}
         <div>
-          <label className="text-xs text-gray-400">服务器地址</label>
+          <label className="text-xs text-gray-400">模型</label>
+          <select
+            value={settings.model}
+            onChange={(e) => setSettings({ ...settings, model: e.target.value })}
+            className="w-full mt-1 px-2 py-1.5 bg-gray-700 text-white text-sm rounded border border-gray-600"
+          >
+            <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
+            <option value="claude-opus-4-20250514">Claude Opus 4</option>
+            <option value="claude-3-5-sonnet-20241022">Claude 3.5 Sonnet</option>
+            <option value="claude-3-5-haiku-20241022">Claude 3.5 Haiku</option>
+            <option value="pub-glm-5">GLM-5 (Custom)</option>
+          </select>
+        </div>
+
+        {/* API Key */}
+        <div>
+          <label className="text-xs text-gray-400">API Key</label>
           <input
-            type="text"
-            value={settings.serverUrl}
-            onChange={(e) => setSettings({ ...settings, serverUrl: e.target.value })}
+            type="password"
+            value={settings.anthropicApiKey}
+            onChange={(e) => setSettings({ ...settings, anthropicApiKey: e.target.value })}
+            placeholder="sk-ant-..."
             className="w-full mt-1 px-2 py-1.5 bg-gray-700 text-white text-sm rounded border border-gray-600"
           />
         </div>
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-gray-300">自动滚动</span>
+
+        {/* Base URL */}
+        <div>
+          <label className="text-xs text-gray-400">API Base URL (可选)</label>
+          <input
+            type="text"
+            value={settings.baseUrl}
+            onChange={(e) => setSettings({ ...settings, baseUrl: e.target.value })}
+            placeholder="https://api.anthropic.com"
+            className="w-full mt-1 px-2 py-1.5 bg-gray-700 text-white text-sm rounded border border-gray-600"
+          />
+        </div>
+
+        {/* 权限模式 */}
+        <div>
+          <label className="text-xs text-gray-400">权限模式</label>
+          <select
+            value={settings.permissionMode}
+            onChange={(e) => setSettings({ ...settings, permissionMode: e.target.value })}
+            className="w-full mt-1 px-2 py-1.5 bg-gray-700 text-white text-sm rounded border border-gray-600"
+          >
+            <option value="default">默认 (每次询问)</option>
+            <option value="accept-all">自动接受所有</option>
+            <option value="plan">规划模式</option>
+          </select>
+        </div>
+
+        {/* 工作目录 */}
+        <div>
+          <label className="text-xs text-gray-400">默认工作目录</label>
+          <input
+            type="text"
+            value={settings.cwd}
+            onChange={(e) => setSettings({ ...settings, cwd: e.target.value })}
+            className="w-full mt-1 px-2 py-1.5 bg-gray-700 text-white text-sm rounded border border-gray-600"
+          />
+        </div>
+
+        {/* 开关选项 */}
+        <div className="flex items-center justify-between py-1">
+          <span className="text-sm text-gray-300">自动滚动 Terminal</span>
           <button
             onClick={() => setSettings({ ...settings, autoScroll: !settings.autoScroll })}
             className={`w-10 h-5 rounded-full ${settings.autoScroll ? 'bg-blue-600' : 'bg-gray-600'}`}
@@ -64,8 +176,9 @@ function SettingsDropdown({ onClose }: { onClose: () => void }) {
             <span className={`block w-4 h-4 rounded-full bg-white transform transition-transform ${settings.autoScroll ? 'translate-x-5' : 'translate-x-0.5'}`} />
           </button>
         </div>
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-gray-300">通知</span>
+
+        <div className="flex items-center justify-between py-1">
+          <span className="text-sm text-gray-300">任务通知</span>
           <button
             onClick={() => setSettings({ ...settings, notifications: !settings.notifications })}
             className={`w-10 h-5 rounded-full ${settings.notifications ? 'bg-blue-600' : 'bg-gray-600'}`}
@@ -74,9 +187,14 @@ function SettingsDropdown({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </div>
-      <div className="p-3 border-t border-gray-700">
-        <button onClick={onClose} className="w-full py-1.5 bg-gray-700 text-gray-300 rounded text-sm hover:bg-gray-600">
-          关闭
+
+      <div className="p-3 border-t border-gray-700 sticky bottom-0 bg-gray-800">
+        <button
+          onClick={saveSettings}
+          disabled={saving}
+          className="w-full py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50"
+        >
+          {saving ? '保存中...' : '保存设置'}
         </button>
       </div>
     </div>

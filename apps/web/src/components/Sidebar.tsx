@@ -11,13 +11,11 @@ interface SidebarProps {
 }
 
 const NAV_ITEMS = [
+  { id: 'monitor', label: '监控', icon: '📊' },
   { id: 'chat', label: 'Chat', icon: '💬' },
   { id: 'terminal', label: 'Terminal', icon: '🖥️' },
-  { id: 'dashboard', label: '监控', icon: '📊' },
   { id: 'agents', label: 'Agents', icon: '🤖' },
   { id: 'skills', label: 'Skills', icon: '⚡' },
-  { id: 'community', label: '发现', icon: '🌐' },
-  { id: 'settings', label: '设置', icon: '⚙️' },
 ] as const;
 
 export function Sidebar({ activeTab, onTabChange, collapsed }: SidebarProps) {

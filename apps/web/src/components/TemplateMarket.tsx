@@ -34,9 +34,24 @@ export function TemplateMarket({ onSelect, filterType }: {
     setLoading(true);
     try {
       const hostname = window.location.hostname;
-      const res = await fetch(`http://${hostname}:3100/api/templates`);
-      const data = await res.json();
-      setTemplates(Array.isArray(data) ? data : []);
+      // 同时获取内置模板和社区模板
+      const [builtinRes, communityRes] = await Promise.all([
+        fetch(`http://${hostname}:3100/api/templates`),
+        fetch(`http://${hostname}:3100/api/community/templates`)
+      ]);
+      const builtinData = await builtinRes.json();
+      const communityData = await communityRes.json();
+
+      // 合并去重
+      const allTemplates = [...(Array.isArray(builtinData) ? builtinData : []), ...(Array.isArray(communityData) ? communityData : [])];
+      const seen = new Set<string>();
+      const unique = allTemplates.filter(t => {
+        if (seen.has(t.id)) return false;
+        seen.add(t.id);
+        return true;
+      });
+
+      setTemplates(unique);
     } catch (err) {
       console.error('Failed to load templates:', err);
       setTemplates([]);

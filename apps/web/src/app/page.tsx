@@ -3,13 +3,10 @@
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useCompanionStore } from '@/lib/store';
-import { RealTaskMonitor } from '@/components/RealTaskMonitor';
 import { ChatInterface } from '@/components/ChatInterface';
 import { Sidebar } from '@/components/Sidebar';
-import { SettingsPanel } from '@/components/SettingsPanel';
 import { AgentManager } from '@/components/AgentManager';
 import { SkillManager } from '@/components/SkillManager';
-import { CommunityHub } from '@/components/CommunityHub';
 import { PixelOffice } from '@/components/PixelOffice';
 
 // 动态导入 Terminal 组件，禁用 SSR
@@ -18,21 +15,19 @@ const Terminal = dynamic(
   { ssr: false, loading: () => <div className="flex items-center justify-center h-full text-gray-400">Loading Terminal...</div> }
 );
 
-type TabType = 'dashboard' | 'chat' | 'terminal' | 'agents' | 'skills' | 'community' | 'tasks' | 'resources' | 'settings';
+type TabType = 'monitor' | 'chat' | 'terminal' | 'agents' | 'skills';
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: '监控', icon: '📊' },
+  { id: 'monitor', label: '监控', icon: '📊' },
   { id: 'chat', label: 'Chat', icon: '💬' },
   { id: 'terminal', label: 'Terminal', icon: '🖥️' },
   { id: 'agents', label: 'Agents', icon: '🤖' },
   { id: 'skills', label: 'Skills', icon: '⚡' },
-  { id: 'community', label: '发现', icon: '🌐' },
-  { id: 'settings', label: '设置', icon: '⚙️' },
 ] as const;
 
 export default function Dashboard() {
   const { characterState, connect, disconnect } = useCompanionStore();
-  const [activeTab, setActiveTab] = useState<TabType>('dashboard');
+  const [activeTab, setActiveTab] = useState<TabType>('monitor');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   // 检测是否是手机
@@ -75,13 +70,11 @@ export default function Dashboard() {
               </button>
             )}
             <span className="text-white font-medium">
-              {activeTab === 'dashboard' && '任务监控'}
+              {activeTab === 'monitor' && '任务监控'}
               {activeTab === 'chat' && 'Claude Code Chat'}
               {activeTab === 'terminal' && 'Terminal'}
               {activeTab === 'agents' && 'Agents'}
               {activeTab === 'skills' && 'Skills'}
-              {activeTab === 'community' && '发现'}
-              {activeTab === 'settings' && '设置'}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -93,10 +86,9 @@ export default function Dashboard() {
           </div>
         </header>
 
-        {/* 内容区域 - 保持所有组件挂载，只隐藏不显示 */}
+        {/* 内容区域 - 保持所有组件挂载 */}
         <div className="flex-1 overflow-hidden relative">
-          {/* 所有 Tab 内容都保持挂载 */}
-          <div className={`absolute inset-0 ${activeTab === 'dashboard' ? 'visible' : 'invisible'}`}>
+          <div className={`absolute inset-0 ${activeTab === 'monitor' ? 'visible' : 'invisible'}`}>
             <PixelOffice />
           </div>
           <div className={`absolute inset-0 ${activeTab === 'chat' ? 'visible' : 'invisible'}`}>
@@ -105,21 +97,15 @@ export default function Dashboard() {
           <div className={`absolute inset-0 ${activeTab === 'terminal' ? 'visible' : 'invisible'}`}>
             <Terminal workingDir="/Users/vinexio" />
           </div>
-          <div className={`absolute inset-0 ${activeTab === 'settings' ? 'visible' : 'invisible'}`}>
-            <SettingsPanel />
-          </div>
           <div className={`absolute inset-0 ${activeTab === 'agents' ? 'visible' : 'invisible'}`}>
             <AgentManager />
           </div>
           <div className={`absolute inset-0 ${activeTab === 'skills' ? 'visible' : 'invisible'}`}>
             <SkillManager />
           </div>
-          <div className={`absolute inset-0 ${activeTab === 'community' ? 'visible' : 'invisible'}`}>
-            <CommunityHub />
-          </div>
         </div>
 
-        {/* 底部导航 - 手机端显示（半透明浮动） */}
+        {/* 底部导航 - 手机端显示 */}
         {isMobile && (
           <nav className="flex-shrink-0 h-14 bg-gray-800/80 backdrop-blur-sm border-t border-gray-700/50 flex items-center justify-around px-1 sticky bottom-0">
             {NAV_ITEMS.map((item) => (

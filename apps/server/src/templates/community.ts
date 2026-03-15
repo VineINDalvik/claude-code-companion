@@ -68,20 +68,25 @@ export async function fetchFromGitHub(source: CommunitySource): Promise<Template
   }
 
   try {
+    // GitHub Token 避免 API 限流
+    const githubToken = process.env.GITHUB_TOKEN;
+    const headers: Record<string, string> = {
+      'Accept': 'application/vnd.github.v3+json',
+      'User-Agent': 'Claude-Companion/1.0',
+    };
+    if (githubToken) {
+      headers['Authorization'] = `token ${githubToken}`;
+    }
+
     // 获取仓库内容
     let apiUrl = source.path
       ? `https://api.github.com/repos/${source.repo}/contents/${source.path}`
       : `https://api.github.com/repos/${source.repo}/contents`;
 
-    const res = await fetch(apiUrl, {
-      headers: {
-        'Accept': 'application/vnd.github.v3+json',
-        'User-Agent': 'Claude-Companion/1.0',
-      },
-    });
+    const res = await fetch(apiUrl, { headers });
 
     if (!res.ok) {
-      console.error(`GitHub API error: ${res.status}`);
+      console.error(`GitHub API error: ${res.status} ${res.statusText}`);
       return [];
     }
 
@@ -99,7 +104,7 @@ export async function fetchFromGitHub(source: CommunitySource): Promise<Template
           try {
             const subRes = await fetch(
               `https://api.github.com/repos/${source.repo}/contents/${item.path}`,
-              { headers: { 'Accept': 'application/vnd.github.v3+json', 'User-Agent': 'Claude-Companion/1.0' } }
+              { headers }
             );
             if (subRes.ok) {
               const subFiles = await subRes.json();
@@ -111,12 +116,16 @@ export async function fetchFromGitHub(source: CommunitySource): Promise<Template
                 }
               }
             }
-          } catch (e) {}
+          } catch (e) {
+            console.error(`Failed to fetch subdir ${item.path}:`, e);
+          }
         }
       }
     } else if (files.type === 'file') {
       allFiles.push({ name: files.name, download_url: files.download_url });
     }
+
+    console.log(`[Community] Found ${allFiles.length} .md files in ${source.repo}`);
 
     // 解析 .md 文件
     for (const file of allFiles.slice(0, 30)) { // 限制数量

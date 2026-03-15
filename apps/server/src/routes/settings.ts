@@ -10,6 +10,7 @@ interface Settings {
   cwd?: string;
   anthropicApiKey?: string;
   baseUrl?: string;
+  githubToken?: string;
 }
 
 // Claude Code settings path
@@ -61,6 +62,7 @@ export async function settingsRoutes(fastify: FastifyInstance) {
         cwd,
         anthropicApiKey: companionSettings.anthropicApiKey || env.ANTHROPIC_API_KEY || '',
         baseUrl: companionSettings.baseUrl || claudeSettings.env?.ANTHROPIC_BASE_URL || env.ANTHROPIC_BASE_URL || '',
+        githubToken: companionSettings.githubToken || env.GITHUB_TOKEN || '',
         apiKeySource: env.ANTHROPIC_API_KEY ? 'environment' : companionSettings.anthropicApiKey ? 'companion' : '/login managed key',
         mcpServers: Object.entries(claudeSettings.mcpServers || {}).map(([name, config]: [string, any]) => ({
           name,
@@ -97,7 +99,20 @@ export async function settingsRoutes(fastify: FastifyInstance) {
       }
 
       // Update Claude Code settings
-      if (model) claudeSettings.model = model;
+      if (model) {
+        claudeSettings.model = model;
+        // 同时更新 env 中的模型设置，确保生效
+        if (!claudeSettings.env) claudeSettings.env = {};
+        claudeSettings.env.ANTHROPIC_MODEL = model;
+        // 也更新默认模型
+        if (model.includes('sonnet')) {
+          claudeSettings.env.ANTHROPIC_DEFAULT_SONNET_MODEL = model;
+        } else if (model.includes('opus')) {
+          claudeSettings.env.ANTHROPIC_DEFAULT_OPUS_MODEL = model;
+        } else if (model.includes('haiku')) {
+          claudeSettings.env.ANTHROPIC_DEFAULT_HAIKU_MODEL = model;
+        }
+      }
       if (permissionMode) claudeSettings.permissionMode = permissionMode;
 
       // Update env if baseUrl provided
@@ -113,6 +128,13 @@ export async function settingsRoutes(fastify: FastifyInstance) {
       const companionSettings = await loadCompanionSettings();
       if (anthropicApiKey !== undefined) companionSettings.anthropicApiKey = anthropicApiKey;
       if (baseUrl !== undefined) companionSettings.baseUrl = baseUrl;
+      if (request.body.githubToken !== undefined) {
+        companionSettings.githubToken = request.body.githubToken;
+        // 同时设置到环境变量，让当前进程立即生效
+        if (request.body.githubToken) {
+          process.env.GITHUB_TOKEN = request.body.githubToken;
+        }
+      }
       await saveCompanionSettings(companionSettings);
 
       return { success: true, message: 'Settings updated' };

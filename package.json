@@ -1,0 +1,27 @@
+{
+  "name": "claude-code-companion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A visual companion tool for Claude Code CLI",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "npm run dev --workspace=@claude-companion/server",
+    "dev:web": "npm run dev --workspace=@claude-companion/web",
+    "build": "npm run build --workspaces",
+    "start": "npm run start --workspace=@claude-companion/server",
+    "lint": "npm run lint --workspaces",
+    "typecheck": "npm run typecheck --workspaces"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.1",
+    "concurrently": "^8.2.2",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

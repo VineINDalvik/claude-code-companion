@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terminal Test</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #1e1e1e; color: #fff; }
+        .log { background: #333; padding: 10px; margin: 10px 0; border-radius: 5px; max-height: 300px; overflow-y: auto; }
+        .status { padding: 5px 10px; border-radius: 3px; margin: 5px 0; }
+        .connected { background: #22c55e; }
+        .disconnected { background: #ef4444; }
+        input { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; font-size: 16px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+        .output { background: #000; padding: 10px; min-height: 100px; white-space: pre-wrap; word-break: break-all; }
+    </style>
+</head>
+<body>
+    <h1>Terminal WebSocket Test</h1>
+    <div id="status" class="status disconnected">Disconnected</div>
+    <div class="log" id="log"></div>
+    <input type="text" id="input" placeholder="Type something...">
+    <button onclick="send()">Send</button>
+    <button onclick="sendEnter()">Enter</button>
+    <button onclick="connect()">Reconnect</button>
+    <div class="output" id="output"></div>
+
+    <script>
+        const logEl = document.getElementById('log');
+        const statusEl = document.getElementById('status');
+        const outputEl = document.getElementById('output');
+        const inputEl = document.getElementById('input');
+        let ws = null;
+
+        function log(msg) {
+            const time = new Date().toLocaleTimeString();
+            logEl.innerHTML += `<div>[${time}] ${msg}</div>`;
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(msg);
+        }
+
+        function connect() {
+            const hostname = window.location.hostname;
+            const wsUrl = `ws://${hostname}:3100/api/terminal/test`;
+            log(`Connecting to ${wsUrl}...`);
+
+            // First create a session
+            fetch(`http://${hostname}:3100/api/terminal/create`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ workingDir: '/Users/vinexio' })
+            })
+            .then(r => r.json())
+            .then(data => {
+                log(`Session created: ${data.sessionId}`);
+                const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const wsUrl = `${wsProtocol}//${hostname}:3100/api/terminal/${data.sessionId}?workingDir=/Users/vinexio`;
+                log(`WebSocket URL: ${wsUrl}`);
+
+                ws = new WebSocket(wsUrl);
+
+                ws.onopen = () => {
+                    log('WebSocket OPEN');
+                    statusEl.className = 'status connected';
+                    statusEl.textContent = 'Connected';
+                };
+
+                ws.onmessage = (event) => {
+                    try {
+                        const msg = JSON.parse(event.data);
+                        log(`Received: type=${msg.type}`);
+                        if (msg.type === 'output') {
+                            outputEl.textContent += msg.data;
+                        } else if (msg.type === 'ready') {
+                            log('PTY ready, pid=' + msg.pid);
+                        }
+                    } catch (e) {
+                        log('Parse error: ' + e.message);
+                    }
+                };
+
+                ws.onclose = () => {
+                    log('WebSocket CLOSED');
+                    statusEl.className = 'status disconnected';
+                    statusEl.textContent = 'Disconnected';
+                };
+
+                ws.onerror = (err) => {
+                    log('WebSocket ERROR');
+                };
+            })
+            .catch(err => {
+                log('Fetch error: ' + err.message);
+            });
+        }
+
+        function send() {
+            const text = inputEl.value;
+            if (!text) return;
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                const msg = JSON.stringify({ type: 'input', data: text + '\n' });
+                log(`Sending: ${text}`);
+                ws.send(msg);
+                inputEl.value = '';
+            } else {
+                log('WebSocket not ready, state=' + (ws ? ws.readyState : 'null'));
+            }
+        }
+
+        function sendEnter() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'input', data: '\n' }));
+                log('Sent Enter');
+            }
+        }
+
+        inputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                send();
+            }
+        });
+
+        // Auto connect
+        connect();
+    </script>
+</body>
+</html>

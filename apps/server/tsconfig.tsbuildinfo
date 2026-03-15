@@ -1,0 +1,1 @@
+{"root":["./src/index.ts","./src/routes/agents.ts","./src/routes/chat.ts","./src/routes/hooks.ts","./src/routes/resources.ts","./src/routes/terminal.ts","./src/services/pixelcharacter.ts","./src/services/resourcemanager.ts","./src/websocket/handler.ts"],"version":"5.9.3"}

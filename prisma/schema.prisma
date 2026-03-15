@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model ToolCall {
+  id          String   @id @default(uuid())
+  toolName    String
+  parameters  String   // JSON string
+  result      String?  // JSON string
+  error       String?
+  status      String   // pending, running, completed, error
+  startTime   Int      // Unix timestamp ms
+  endTime     Int?
+  sessionId   String
+  createdAt   DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([toolName])
+  @@index([startTime])
+}
+
+model Resource {
+  id           String   @id @default(uuid())
+  type         String   // file, directory, url
+  path         String
+  name         String
+  mimeType     String?
+  size         Int?
+  thumbnailUrl String?
+  publicUrl    String?
+  isFavorite   Boolean  @default(false)
+  tags         String   @default("") // Comma-separated
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([path])
+}
+
+model Session {
+  id          String   @id @default(uuid())
+  startTime   Int
+  endTime     Int?
+  status      String   // pending, running, completed, error
+  totalTools  Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([startTime])
+}
+
+// 用户自定义的 Agent
+model Agent {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  type        String   // agent, skill
+  systemPrompt String?
+  tools       String   @default("") // Comma-separated list
+  avatar      String?  // Emoji or image URL
+  color       String   @default("#6366f1") // Theme color
+  isActive    Boolean  @default(false)
+  currentTask String?  // What the agent is currently doing
+  status      String   @default("IDLE") // IDLE, WORKING, WAITING
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  activities AgentActivity[]
+
+  @@unique([name])
+}
+
+// Agent 活动记录
+model AgentActivity {
+  id          String   @id @default(uuid())
+  agentId     String
+  action      String   // What the agent did
+  toolName    String?  // Tool used if any
+  details     String?  // JSON for extra info
+  duration    Int?     // Duration in ms
+  status      String   @default("completed") // started, completed, error
+  createdAt   DateTime @default(now())
+
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([agentId])
+  @@index([createdAt])
+}

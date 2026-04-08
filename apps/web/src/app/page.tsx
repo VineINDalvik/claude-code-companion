@@ -86,8 +86,8 @@ export default function Dashboard() {
           </div>
         </header>
 
-        {/* 内容区域 - 保持所有组件挂载 */}
-        <div className="flex-1 overflow-hidden relative">
+        {/* 内容区域 - 保持所有组件挂载，手机端留出底部导航空间 */}
+        <div className={`flex-1 overflow-hidden relative ${isMobile ? 'pb-14' : ''}`}>
           <div className={`absolute inset-0 ${activeTab === 'monitor' ? 'visible' : 'invisible'}`}>
             <PixelOffice />
           </div>
@@ -105,9 +105,9 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* 底部导航 - 手机端显示 */}
+        {/* 底部导航 - 手机端固定悬浮 */}
         {isMobile && (
-          <nav className="flex-shrink-0 h-14 bg-gray-800/80 backdrop-blur-sm border-t border-gray-700/50 flex items-center justify-around px-1 sticky bottom-0">
+          <nav className="fixed bottom-0 left-0 right-0 h-14 bg-gray-900/95 backdrop-blur-sm border-t border-gray-700/50 flex items-center justify-around px-1 z-50">
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.id}

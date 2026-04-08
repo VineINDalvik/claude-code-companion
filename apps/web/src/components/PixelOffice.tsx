@@ -40,6 +40,7 @@ function SettingsDropdown({ onClose }: { onClose: () => void }) {
     cwd: '/Users/vinexio',
     anthropicApiKey: '',
     baseUrl: '',
+    githubToken: '',
     autoScroll: true,
     notifications: true
   });
@@ -57,7 +58,10 @@ function SettingsDropdown({ onClose }: { onClose: () => void }) {
           ...prev,
           model: data.model || prev.model,
           permissionMode: data.permissionMode || prev.permissionMode,
-          cwd: data.cwd || prev.cwd
+          cwd: data.cwd || prev.cwd,
+          anthropicApiKey: data.anthropicApiKey || prev.anthropicApiKey,
+          baseUrl: data.baseUrl || prev.baseUrl,
+          githubToken: data.githubToken || prev.githubToken
         }));
       } catch (err) {
         console.error('Failed to load settings:', err);
@@ -88,7 +92,7 @@ function SettingsDropdown({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="absolute top-12 right-2 w-80 max-h-[80vh] overflow-auto bg-gray-800 rounded-lg shadow-xl border border-gray-600 z-50">
+    <div className="absolute top-12 right-2 w-80 max-h-[85vh] overflow-auto bg-gray-800 rounded-lg shadow-xl border border-gray-600 z-50">
       <div className="p-3 border-b border-gray-700 flex items-center justify-between sticky top-0 bg-gray-800">
         <h3 className="text-white font-medium">⚙️ 设置</h3>
         <button onClick={onClose} className="text-gray-400 hover:text-white text-sm">✕</button>
@@ -119,7 +123,7 @@ function SettingsDropdown({ onClose }: { onClose: () => void }) {
 
         {/* API Key */}
         <div>
-          <label className="text-xs text-gray-400">API Key</label>
+          <label className="text-xs text-gray-400">Anthropic API Key</label>
           <input
             type="password"
             value={settings.anthropicApiKey}
@@ -139,6 +143,19 @@ function SettingsDropdown({ onClose }: { onClose: () => void }) {
             placeholder="https://api.anthropic.com"
             className="w-full mt-1 px-2 py-1.5 bg-gray-700 text-white text-sm rounded border border-gray-600"
           />
+        </div>
+
+        {/* GitHub Token */}
+        <div>
+          <label className="text-xs text-gray-400">GitHub Token (社区源同步用)</label>
+          <input
+            type="password"
+            value={settings.githubToken}
+            onChange={(e) => setSettings({ ...settings, githubToken: e.target.value })}
+            placeholder="ghp_..."
+            className="w-full mt-1 px-2 py-1.5 bg-gray-700 text-white text-sm rounded border border-gray-600"
+          />
+          <p className="text-[10px] text-gray-500 mt-1">用于避免 GitHub API 限流</p>
         </div>
 
         {/* 权限模式 */}

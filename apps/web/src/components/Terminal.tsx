@@ -148,16 +148,42 @@ export function Terminal({ workingDir }: TerminalProps) {
   return (
     <div className="flex flex-col h-full bg-[#1e1e1e]">
       {/* 状态栏 */}
-      <div className="flex-shrink-0 h-8 flex items-center justify-between px-3 bg-[#252526] border-b border-[#3c3c3c]">
-        <span className="text-sm text-white font-medium">Claude Code</span>
+      <div className="flex-shrink-0 h-10 flex items-center justify-between px-3 bg-[#252526] border-b border-[#3c3c3c]">
         <div className="flex items-center gap-2">
+          <span className="text-sm text-white font-medium">Claude Code</span>
           <span className="text-xs text-gray-400">{status}</span>
+        </div>
+        <div className="flex items-center gap-2">
           <span className={`w-2 h-2 rounded-full ${connected ? 'bg-green-500' : 'bg-yellow-500'}`} />
         </div>
       </div>
 
       {/* 终端显示区域 - 最大化 */}
       <div ref={containerRef} className="flex-1 overflow-hidden" />
+
+      {/* 手机端悬浮控制按钮 */}
+      <div className="md:hidden absolute bottom-4 right-4 flex gap-2 z-50">
+        <button
+          onClick={() => {
+            if (wsRef.current?.readyState === WebSocket.OPEN) {
+              wsRef.current.send(JSON.stringify({ type: 'input', data: '\x1b' })); // ESC
+            }
+          }}
+          className="px-3 py-2 text-sm font-medium bg-gray-700 text-gray-200 rounded-lg shadow-lg active:bg-gray-600"
+        >
+          ESC
+        </button>
+        <button
+          onClick={() => {
+            if (wsRef.current?.readyState === WebSocket.OPEN) {
+              wsRef.current.send(JSON.stringify({ type: 'input', data: '\x03' })); // Ctrl+C
+            }
+          }}
+          className="px-3 py-2 text-sm font-medium bg-red-600 text-white rounded-lg shadow-lg active:bg-red-500"
+        >
+          Ctrl+C
+        </button>
+      </div>
     </div>
   );
 }
